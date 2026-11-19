@@ -21,7 +21,7 @@ const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
 // A server that behaves like the real one where it matters to the client (ingest.rs), and can be told to misbehave.
 function fakeServer() {
-  const S = { token: TOKEN, project: 'alpha', data: new Map(), owners: new Map(), requests: [], script: [], delay: 0, reject: null, maxBody: Infinity, ticks: 0, clock: () => Date.now() }
+  const S = { token: TOKEN, project: 'alpha', data: new Map(), owners: new Map(), requests: [], script: [], delay: 0, reject: null, maxBody: Infinity, truncateAbove: Infinity, ticks: 0, clock: () => Date.now() }
   const server = http.createServer(async (req, res) => {
     const chunks = []
     for await (const c of req) chunks.push(c)
@@ -43,6 +43,7 @@ function fakeServer() {
       return send(200, { session: s, high_seq: S.data.get(s)?.at(-1)?.seq ?? 0 })
     }
     if (!req.headers['content-length']) return send(411, { error: 'Content-Length is required' })
+    if (body.length > S.truncateAbove) return send(400, { error: 'truncated body' })
     if (body.length > S.maxBody) return send(413, '<html>413 Request Entity Too Large</html>')
     let session = null
     const lines = body.toString().split('\n')
@@ -312,6 +313,50 @@ test('a 413 from a proxy halves the body size until it fits; a timeout shrinks i
   assert.match(res.stopped.text, /시간 초과/)
   assert.ok(readUploadState(t.env).maxBody < 768 * 1024)
   assert.ok(readUploadState(t.env).backoff.until > Date.now())
+})
+
+test('a slow line (the server says truncated body) shrinks the body instead of a 6 hour wait', async () => {
+  const srv = await fakeServer()
+  srv.S.truncateAbove = 150 * 1024
+  const r = repo(srv)
+  r.ledgerFile('s1.jsonl', Array.from({ length: 600 }, (_, i) => ev('slow1001-aaaa', i + 1, { text: 'y'.repeat(900) })))
+  const out = await runUpload(r.env, { all: true })
+  assert.equal(out.ok, true, JSON.stringify(out))
+  assert.equal(srv.S.data.get('slow1001-aaaa').length, 600)
+  assert.ok(readUploadState(r.env).maxBody < 768 * 1024)
+
+  const one = await fakeServer()
+  one.S.truncateAbove = 10
+  const t = repo(one)
+  t.ledgerFile('s1.jsonl', [ev('slow2001-aaaa', 1)])
+  const res = await runUpload(t.env)
+  assert.equal(res.stopped.status, 400)
+  const st = readUploadState(t.env)
+  assert.ok(st.backoff.until < Date.now() + 2 * 3600 * 1000, 'not the 6 hour wait')
+  assert.equal(st.sessions['slow2001-aaaa']?.skip?.length ?? 0, 0, 'nothing is set aside')
+})
+
+test('a slow line below the smallest body size cuts the number of events; a broken request is not a setting', async () => {
+  const srv = await fakeServer()
+  srv.S.truncateAbove = 30 * 1024
+  const r = repo(srv)
+  r.ledgerFile('s1.jsonl', Array.from({ length: 200 }, (_, i) => ev('slow3001-aaaa', i + 1, { text: 'y'.repeat(900) })))
+  const out = await runUpload(r.env, { all: true })
+  assert.equal(out.ok, true, JSON.stringify(out))
+  assert.equal(srv.S.data.get('slow3001-aaaa').length, 200)
+
+  const x = repo(srv)
+  x.ledgerFile('s1.jsonl', [ev('brok0001-aaaa', 1)])
+  srv.S.script.push({ status: 400, body: { error: 'unreadable request' } })
+  let res = await runUpload(x.env)
+  assert.equal(res.stopped.status, 400)
+  assert.ok(readUploadState(x.env).backoff.until < Date.now() + 2 * 3600 * 1000, 'a broken connection is retried soon')
+
+  const y = repo(srv)
+  y.ledgerFile('s1.jsonl', [ev('brok0002-aaaa', 1)])
+  srv.S.script.push({ status: 400, body: { error: 'bad header' } })
+  res = await runUpload(y.env)
+  assert.ok(readUploadState(y.env).backoff.until > Date.now() + 5 * 3600 * 1000, 'a client bug still waits 6 hours')
 })
 
 test('one event that is too big for a proxy is set aside; the session goes on', async () => {
