@@ -1,4 +1,4 @@
-vhdb commit: cff38d47540c4b75cf6f7e56c972ffd0bfc39ae1
+vhdb commit: 364447b1d73e772f6d0006fb311b421c9235aff5
 built with: zig cc wrapper (not reproducible CI build)
 01fbad539364d71205b32f3f2903d365f78ad697c43d21c4528b461304a207ef  vhdb.mjs
-7c076cbf020496da96535bc64eb5a57e2c9985531200d306f294e716bddc0326  vhdb.wasm
+b7624ceb34e3e01ca06d410fb2c0cf8bfdc4d42eeb7a73e27571e14b42db24a0  vhdb.wasm

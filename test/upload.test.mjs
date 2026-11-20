@@ -818,3 +818,10 @@ test('the approval covers the ledger setting too; a token swap needs no new appr
   const rel = await exec({ ...bare.env, VHDB_DIR: 'relative-vhdb' }, ['remote', 'show', '--json'])
   assert.ok(isAbsolute(JSON.parse(rel.stdout).approvalPath))
 })
+
+test('maskEvent treats an upper-case _KEY name as a secret, like the server, and leaves primary_key alone', () => {
+  const m = maskEvent({ seq: 1, session: 's', input: { ENCRYPTION_KEY: 'abcdefghijkl', primary_key: 'abcdefghijkl', env: [{ name: 'SIGNING_KEY', value: 'abcdefghijkl' }] } })
+  assert.equal(m.input.ENCRYPTION_KEY, '[가림]')
+  assert.equal(m.input.primary_key, 'abcdefghijkl')
+  assert.equal(m.input.env[0].value, '[가림]')
+})

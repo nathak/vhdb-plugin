@@ -55,3 +55,11 @@ test('newlines in any field cannot forge extra lines or the footer', () => {
   assert.ok(lines.every((l, i) => i === 0 || l.startsWith('[') || l === FOOTER), t)
   assert.equal(lines.filter(l => l === FOOTER).length, 1)
 })
+
+test('redact (engine 364447b): whole quoted values, upper-case _KEY names, more token shapes', () => {
+  for (const s of ['password="a b c d"', 'export SIGNING_KEY=0123abcd', 'ASIAIOSFODNN7EXAMPLE', 'https://hooks.slack.com/services/T000/B000/XXXXXXXX', 'ya29.a0AfH6SMBxxxxxxxxxxxxxxxxx', 'a 900101-1234567 b']) {
+    assert.ok(redact(s).includes('[가림]'), s)
+  }
+  assert.ok(!redact('password="a b c d"').includes('b c d'))
+  for (const s of ['primary_key = "id"', 'hf_model_name', 'git@github.com:org/repo.git', '1700000000000']) assert.equal(redact(s), s)
+})
