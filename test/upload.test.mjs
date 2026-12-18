@@ -648,7 +648,7 @@ test('the CLI: --token is refused, the token comes from stdin, on/off/clear/rese
     c.on('close', status => resolve({ status, stdout: out }))
   })
   assert.match(p.stdout, /프롬프트·응답/)
-  assert.match(p.stdout, /서버 관리자가 지워야/)
+  assert.match(p.stdout, /vhdb-server forget-session/)
   assert.equal(readConfig(r.env).upload, true)
   assert.match((await run(['upload'])).stdout, /보낸 이벤트 0개/, 'from now on: what was there is not sent')
   r.ledgerFile('s1.jsonl', [ev('cli00001-aaaa', 3)])

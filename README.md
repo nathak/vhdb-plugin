@@ -298,7 +298,7 @@ node bin/vhdb.mjs remote show [--json]      # 상태 (--json: 프로그램용, �
 ```
 
 - 주소는 `https`만 됩니다(이 컴퓨터로 보내는 `http://localhost`만 예외). 토큰은 `<vhdb dir>/remote.json`(권한 600, `.git` 안이라 git이 추적하지 않음)에 저장하고, 권한이 넓으면 쓰지 않습니다. `.git` 디렉터리를 통째로 복사하거나 동기화하는 도구에는 토큰이 같이 갑니다.
-- 끄기: `/vhdb:off upload` 또는 `remote off`. **끄면 이후 전송만 멈춥니다. 이미 서버에 올라간 데이터는 서버 관리자가 지워야 합니다.**
+- 끄기: `/vhdb:off upload` 또는 `remote off`. **끄면 이후 전송만 멈춥니다. 이미 서버에 올라간 데이터는 서버 관리자가 `vhdb-server forget-session` 으로 지워야 합니다(세션 단위, 지운 id 는 다시 올릴 수 없음).**
 - 서버 주소, 프로젝트, 원장 포함 여부를 바꾸는 `remote set`은 업로드를 끕니다(다른 결정이므로 다시 `remote on`으로 켜야 함). `remote.json`을 손으로 고쳐도 켤 때 확인한 값과 다르면 보내지 않습니다. 토큰만 바꾸는 것은 다시 켤 필요가 없습니다. `--no-ledger`를 빼고 `remote set`을 다시 하면 원장 포함으로 저장되니 주의하세요. 같은 사용자 권한의 프로그램까지 막는 장치는 아닙니다.
 - `remote show --json`의 `approvalPath`는 smart-workbench가 승인 파일(`state/ui-approval`)을 쓸 절대 경로입니다. 설정이 없을 때도 항상 들어 있고, 승인은 2분 안에 한 번만 쓰입니다.
 - smart-workbench 원장은 줄 앞뒤에 줄바꿈을 붙여 덧붙이므로 빈 줄이 섞이고, `tee`가 긴 줄을 나눠 쓰면 끝 줄이 덜 써진 채일 수 있습니다. 업로더는 빈 줄을 건너뛰고, 파일 끝의 줄이 완성된 JSON이면 줄바꿈을 기다리지 않고 보냅니다(쓰다 만 줄은 파싱되지 않으므로 기다립니다).

@@ -99,11 +99,11 @@ if (verb === 'remote') {
       say(`업로드를 켰습니다. ${r.url} 의 프로젝트 ${r.project} 로 보냅니다:`)
       say(`  - 이 플러그인의 기록(오류·검사·결정·턴 종료)${r.ledger ? '\n  - smart-workbench 원장: 프롬프트·응답·도구 입출력·편집·커밋' : ''}`)
       say(fromNow ? '지금까지 쌓인 이력은 보내지 않고 이후 것만 보냅니다.' : '지금까지 쌓인 이력도 보냅니다(첫 전송에 시간이 걸릴 수 있음).')
-      say('끄면 이후 전송만 멈춥니다. 이미 서버에 올라간 데이터는 서버 관리자가 지워야 합니다. 끄기: /vhdb:off upload')
+      say('끄면 이후 전송만 멈춥니다. 이미 서버에 올라간 데이터는 서버 관리자에게 `vhdb-server forget-session` 실행을 요청해야 지워집니다. 끄기: /vhdb:off upload')
       say('먼저 `node bin/vhdb.mjs upload --dry-run` 으로 보낼 양을 볼 수 있고, `node bin/vhdb.mjs upload` 로 지금 보낼 수 있습니다.')
     } else if (sub === 'off') {
       setConfig(false, ['upload'])
-      say('업로드를 껐습니다. 이미 올라간 데이터는 서버에 남습니다.')
+      say('업로드를 껐습니다. 이미 올라간 데이터는 서버에 남습니다(지우려면 서버 관리자에게 `vhdb-server forget-session` 을 요청).')
     } else if (sub === 'clear') {
       setConfig(false, ['upload'])
       withUploadLock(process.env, () => clearRemote(process.env))
